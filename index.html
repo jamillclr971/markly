@@ -117,7 +117,7 @@ body.editing #tc,body.editing .tip{visibility:hidden}
 .done{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;z-index:3}
 .done svg.i{width:30px;height:30px;stroke-width:2.2}
 .ew{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%)}
-.in{position:relative}.in>*{font:inherit;line-height:1.22;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;margin:0;padding:0;border:0;letter-spacing:0}
+.in{position:relative}.in>*{font:inherit;line-height:1.16;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;margin:0;padding:0;border:0;letter-spacing:0}
 .mir{pointer-events:none}
 .mir span{box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .mir i{font-style:normal}
@@ -340,7 +340,7 @@ const FONTS={news:{fam:"Newsreader",w:560},dm:{fam:"DM Serif Display",w:400}};
 const DEF_FAVS=["#FFFFFF","#000000","#241C18","#A6D9CB","#324833","#F1F1E6","#FFE600","#FF5FB0","#4FD2FF"];
 const st=Object.assign({text:"",font:"news",size:96,align:"center",bg:"bands",col:{text:"#241C18",bg:"#FFFFFF",acc:"#FFE600"},target:"text",x:540,y:960},load("markly:text",{}));
 if(st.x==null){st.x=540;st.y=960;}
-st.font="news";if(st.col.acc==="#E0A100")st.col.acc="#FFE600";
+st.font="news";if(st.bg!=="none")st.bg="bands";if(st.col.acc==="#E0A100")st.col.acc="#FFE600";
 let favs=load("markly:favs",DEF_FAVS);
 const tc=$("tc"),ctx=tc.getContext("2d"),story=$("story"),tx=$("tx"),mir=$("mir");
 let k=1;
@@ -359,7 +359,7 @@ const words=()=>{let acc=false;return st.text.split("\n").map(par=>par.split(/ +
 const fontStr=()=>{const f=FONTS[st.font];return`${f.w} ${st.size}px "${f.fam}"`;};
 const maxW=()=>SW*.86;
 function render(){
-  const S=st.size,lh=S*1.22;ctx.font=fontStr();const sp=ctx.measureText(" ").width;
+  const S=st.size,lh=S*1.16;ctx.font=fontStr();const sp=ctx.measureText(" ").width;
   const mw=segs=>segs.reduce((a,s)=>a+ctx.measureText(s.t).width,0);
   const lines=[];
   for(const par of words()){if(!par.length){lines.push({w:0,ws:[]});continue;}
@@ -371,15 +371,14 @@ function render(){
   while(lines.length&&!lines[0].ws.length)lines.shift();
   const empty=!lines.length;tc.style.display=empty?"none":"block";$("tip").style.display=empty?"block":"none";
   if(empty){badge();return;}
-  const tw=Math.max(...lines.map(l=>l.w)),blk=st.bg==="block",padX=blk?S*.55:S*.36,padY=blk?S*.38:0,m=4;
+  const tw=Math.max(...lines.map(l=>l.w)),padX=S*.2,padY=0,m=4;
   const W=Math.ceil(tw+padX*2+m*2),H=Math.ceil(lines.length*lh+padY*2+m*2);
   tc.width=W;tc.height=H;ctx.font=fontStr();ctx.textBaseline="middle";
   const lx=l=>st.align==="left"?m+padX:st.align==="right"?W-m-padX-l.w:(W-l.w)/2;
   const rr=(x,y,w,h,r)=>{r=Math.min(r,h/2,w/2);ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();};
-  if(st.bg!=="none"){ctx.fillStyle=st.col.bg;ctx.globalAlpha=st.bg==="veil"?.62:1;ctx.beginPath();
-    if(blk)rr(m,m,W-m*2,H-m*2,S*.34);
-    else lines.forEach((l,i)=>{if(l.w>0)rr(lx(l)-padX,m+i*lh-(i?S*.02:0),l.w+padX*2,lh+(i?S*.02:0),S*.24);});
-    ctx.fill();ctx.globalAlpha=1;}
+  if(st.bg!=="none"){ctx.fillStyle=st.col.bg;ctx.beginPath();
+    lines.forEach((l,i)=>{if(l.w>0)ctx.rect(Math.round(lx(l)-padX),Math.floor(m+i*lh)-1,Math.round(l.w+padX*2),Math.ceil(lh)+2);});
+    ctx.fill();}
   lines.forEach((l,i)=>{const y=m+padY+i*lh+lh/2+S*.03;
     /* traits de feutre derrière les mots surlignés */
     let x=lx(l);const runs=[];
@@ -415,10 +414,9 @@ const ro=new ResizeObserver(fit);ro.observe($("sbox"));
 function mirror(){const f=FONTS[st.font],S=st.size*k,ew=$("ew"),inn=ew.firstElementChild;
   Object.assign(inn.style,{font:`${f.w} ${S}px "${f.fam}"`,width:maxW()*k+"px",textAlign:st.align});
   tx.style.caretColor=st.col.text;tx.style.textAlign=st.align;
-  const blk=st.bg==="block",veil=st.bg==="veil",bg=st.bg==="none"?"transparent":st.col.bg;
-  ew.style.padding=blk?`${S*.38}px ${S*.55}px`:"0";ew.style.background=blk?bg:"transparent";ew.style.borderRadius=S*.34+"px";
+  const bg=st.bg==="none"?"transparent":st.col.bg;
   let acc=false,h="";for(const ch of st.text){if(ch==="*"){h+=`<i style="opacity:.45">*</i>`;acc=!acc;}else h+=acc?`<i style="background:${st.col.acc}">${esc(ch)}</i>`:esc(ch);}
-  const band=(st.bg==="bands"||veil)?`background:${bg};box-shadow:${S*.36}px 0 0 ${bg},-${S*.36}px 0 0 ${bg};${veil?"opacity:.9;":""}`:"";
+  const band=st.bg==="bands"?`background:${bg};box-shadow:${S*.2}px 0 0 ${bg},-${S*.2}px 0 0 ${bg};padding:.06em 0;`:"";
   mir.innerHTML=`<span style="${band}color:${st.col.text}">${h||" "}</span>​`;}
 function placeEditor(){const r=story.getBoundingClientRect(),vk=navigator.virtualKeyboard;
   let kb=vk&&vk.boundingRect?vk.boundingRect.height:0;if(!kb&&window.visualViewport)kb=Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop);
@@ -438,11 +436,11 @@ $("tsize").addEventListener("input",e=>{st.size=+e.target.value;persist();mirror
 
 /* Outils */
 const AL={left:"M4 6h16M4 12h10M4 18h13",center:"M4 6h16M7 12h10M5.5 18h13",right:"M4 6h16M10 12h10M7 18h13"};
-const BGS=["bands","block","veil","none"];
+const BGS=["bands","none"];
 function sync(){
   document.querySelectorAll("#tgt button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.t===st.target);b.querySelector("i").style.setProperty("--c",st.col[b.dataset.t]);});
   $("alIco").innerHTML=`<path d="${AL[st.align]}"/>`;
-  const ic=$("bgIco");Object.assign(ic.style,{background:st.bg==="block"||st.bg==="bands"?"#fff":st.bg==="veil"?"rgba(255,255,255,.45)":"transparent",color:st.bg==="none"?"#fff":"#111",boxShadow:st.bg==="none"?"inset 0 0 0 1.5px #fff":"none"});
+  const ic=$("bgIco");Object.assign(ic.style,{borderRadius:"3px",background:st.bg==="bands"?"#fff":"transparent",color:st.bg==="none"?"#fff":"#111",boxShadow:st.bg==="none"?"inset 0 0 0 1.5px #fff":"none"});
   const cur=(st.col[st.target]||"").toUpperCase();
   $("pal").innerHTML=favs.map(c=>`<button class="c" style="--c:${esc(c)}" data-c="${esc(c)}" aria-label="Couleur ${esc(c)}" aria-pressed="${c.toUpperCase()===cur}"></button>`).join("")+
     `<label aria-label="Ajouter une couleur"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><input type="color" id="pick" value="${/^#[0-9A-F]{6}$/.test(cur)?cur.toLowerCase():"#000000"}"></label>`;

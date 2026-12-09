@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#161b2f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Markly">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Markly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Markly
+   VOICE: outil de poche, rapide, sans bavardage
+   IDEA: une trousse de feutres fluo posée à côté de la page
+   PICTURE: la capture elle-même, plein écran, sous les feutres
+   COLOUR and TYPE: fond graphite neutre, les seules couleurs sont les fluos ; Space Grotesk + Inter
+   LAYOUT: en-tête fin, image au centre, barre d'outils au pouce en bas */
+:root{color-scheme:light dark;--bg:light-dark(#ecebe7,#161b2f);--panel:light-dark(#ffffff,#1d2340);--ink:light-dark(#1b1b1b,#f1f0ec);--mute:light-dark(#6b6a66,#9a9893);--line:light-dark(#d9d7d1,#2f3656);--stage:light-dark(#d8d6d0,#0b0e1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid #ffe600;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font:600 19px/1.1 "Space Grotesk",sans-serif;margin:0;flex:1;display:flex;align-items:center;gap:9px}
+header h1 img{width:30px;height:30px;border-radius:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500;font-size:15px}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:default}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+</style>
+<header>
+  <h1><img src="icons/icon-192.png" alt="">Markly</h1>
+  <label class="btn" for="file" id="openBtn" tabindex="0">Nouvelle image</label>
+  <input type="file" id="file" accept="image/*">
+</header>
+
+<style>
+#stage{flex:1;position:relative;overflow:hidden;background:var(--stage);touch-action:none}
+#cv{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 8px 30px rgba(0,0,0,.35);display:none}
+#empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+#empty .card{max-width:340px}
+#empty svg{width:200px;height:auto;margin-bottom:18px}
+#empty h2{font:600 26px/1.1 "Space Grotesk",sans-serif;margin:0 0 8px;text-wrap:balance}
+#empty p{margin:0 0 20px;color:var(--mute);font-size:15px}
+#empty .btn.main{min-height:52px;padding:0 26px;font-size:16px}
+#zoomBtn{position:absolute;right:12px;top:12px;display:none;background:var(--panel);font-size:14px;min-height:40px}
+#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;font-size:13px;padding:7px 12px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+</style>
+<main id="stage">
+  <canvas id="cv"></canvas>
+  <div id="empty"><div class="card">
+    <svg viewBox="0 0 200 130" aria-hidden="true">
+      <rect x="30" y="6" width="140" height="118" rx="10" fill="var(--panel)" stroke="var(--line)"/>
+      <g fill="var(--mute)" opacity=".55">
+        <rect x="46" y="24" width="108" height="7" rx="3"/><rect x="46" y="42" width="96" height="7" rx="3"/>
+        <rect x="46" y="60" width="104" height="7" rx="3"/><rect x="46" y="78" width="80" height="7" rx="3"/><rect x="46" y="96" width="100" height="7" rx="3"/>
+      </g>
+      <rect x="42" y="37" width="104" height="17" rx="2" fill="#ffe600" opacity=".8" style="mix-blend-mode:multiply"/>
+      <rect x="42" y="73" width="88" height="17" rx="2" fill="#ff5fb0" opacity=".7" style="mix-blend-mode:multiply"/>
+    </svg>
+    <h2>Surligne tes captures d'articles</h2>
+    <p>Glisse le doigt sur une ligne : le trait se pose bien droit. Deux doigts pour zoomer.</p>
+    <label class="btn main" for="file" tabindex="0">Choisir une capture</label>
+  </div></div>
+  <button class="btn" id="zoomBtn">Ajuster</button>
+  <div id="hint" style="opacity:0"></div>
+</main>
+
+<style>
+footer{background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:10px}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);flex:none}
+.sw[aria-pressed=true]{border-color:var(--ink)}
+.seg{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;padding:0 13px;border:0;background:transparent;font-size:14px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.size{flex:1;display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+.size input{flex:1;accent-color:var(--ink);height:44px}
+.ic{width:44px;padding:0;flex:none}
+.ic svg{width:20px;height:20px}
+@media(max-width:380px){.sw{width:38px;height:38px}.seg button{padding:0 10px}}
+</style>
+<footer>
+  <div class="row" id="colors"></div>
+  <div class="row">
+    <div class="size"><span>Épaisseur</span><input type="range" id="size" min="1.2" max="9" step="0.1" value="3.4" aria-label="Épaisseur du trait"></div>
+    <button class="btn ic" id="undo" aria-label="Annuler" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="btn ic" id="redo" aria-label="Rétablir" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button class="btn main" id="save" disabled>Partager</button>
+  </div>
+</footer>
+
+<style>
+#out{position:fixed;inset:0;padding-top:calc(20px + env(safe-area-inset-top));background:rgba(0,0,0,.86);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;z-index:9}
+#out img{max-width:100%;max-height:72vh;border-radius:6px;-webkit-touch-callout:default;user-select:auto}
+#out p{color:#fff;margin:0;text-align:center;font-size:15px;max-width:340px}
+#out .btn{color:#fff;border-color:#666}
+</style>
+<div id="out" role="dialog" aria-label="Image prête">
+  <img id="outImg" alt="Capture surlignée">
+  <p id="outMsg">Appui long sur l'image puis « Enregistrer » ou « Partager ».</p>
+  <button class="btn" id="outClose">Fermer</button>
+</div>
+
+<script>
+{
+const COLORS=[["Jaune","#ffe600"],["Vert","#6cff5a"],["Rose","#ff5fb0"],["Bleu","#4fd2ff"]];
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d"),stage=$("stage");
+let img=null,W=0,H=0,strokes=[],undoS=[],redoS=[];
+let color=COLORS[0][1],tool="hl",sizePct=3.4;
+let fit=1,z=1,tx=0,ty=0;
+let draft=null,erasing=false,erasedAny=false;
+const ptrs=new Map();let pinch=null;
+
+try{const s=JSON.parse(localStorage.getItem("markly")||"{}");if(s.color)color=s.color;if(s.size)sizePct=+s.size;}catch(e){}
+const remember=()=>{try{localStorage.setItem("markly",JSON.stringify({color,size:sizePct}))}catch(e){}};
+$("size").value=sizePct;
+
+$("colors").innerHTML=COLORS.map(([n,c])=>`<button class="sw" style="--c:${c}" data-c="${c}" aria-label="${n}"></button>`).join("")+
+ `<div class="seg"><button data-t="hl">Surligner</button><button data-t="er">Gomme</button></div>`;
+const syncUI=()=>{
+  document.querySelectorAll(".sw").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===color&&tool==="hl"));
+  document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===tool));
+  $("undo").disabled=!undoS.length;$("redo").disabled=!redoS.length;$("save").disabled=!img;
+  $("zoomBtn").style.display=img&&z>1.02?"inline-flex":"none";
+};
+$("colors").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.c){color=b.dataset.c;tool="hl";remember();}else tool=b.dataset.t;syncUI();});
+$("size").addEventListener("input",e=>{sizePct=+e.target.value;remember();if(img){draft={x1:W*.25,x2:W*.75,y:H/2,h:thick(),c:color,preview:true};draw();clearTimeout(window._pv);window._pv=setTimeout(()=>{draft=null;draw()},700);}});
+
+let hintT;const hint=t=>{const h=$("hint");h.textContent=t;h.style.opacity=1;clearTimeout(hintT);hintT=setTimeout(()=>h.style.opacity=0,2200)};
+
+$("file").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{img=im;W=im.naturalWidth;H=im.naturalHeight;cv.width=W;cv.height=H;strokes=[];undoS=[];redoS=[];
+    cv.style.display="block";$("empty").style.display="none";layout(true);draw();syncUI();hint("Glisse le doigt sur une ligne de texte");};
+  im.onerror=()=>hint("Image illisible, essaie une autre capture");
+  im.src=url;e.target.value="";});
+
+const thick=()=>Math.max(4,W*sizePct/100);
+const layout=reset=>{if(!img)return;const r=stage.getBoundingClientRect();
+  fit=Math.min((r.width-16)/W,(r.height-16)/H);cv.style.width=W*fit+"px";cv.style.height=H*fit+"px";
+  if(reset){z=1;tx=(r.width-W*fit)/2;ty=(r.height-H*fit)/2;}apply();};
+const apply=()=>{cv.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;syncUI();};
+const ro=new ResizeObserver(()=>layout(true));ro.observe(stage);
+$("zoomBtn").addEventListener("click",()=>layout(true));
+
+const paint=s=>{const h=s.h,x1=Math.min(s.x1,s.x2),x2=Math.max(s.x1,s.x2),y=s.y-h/2,k=h*.12;
+  ctx.fillStyle=s.c;ctx.beginPath();
+  ctx.moveTo(x1+k,y);ctx.lineTo(x2,y+h*.04);ctx.quadraticCurveTo(x2+k,y+h*.5,x2-k*.3,y+h);
+  ctx.lineTo(x1,y+h*.96);ctx.quadraticCurveTo(x1-k,y+h*.5,x1+k,y);ctx.fill();};
+const draw=()=>{if(!img)return;ctx.globalCompositeOperation="source-over";ctx.drawImage(img,0,0);
+  ctx.globalCompositeOperation="multiply";ctx.globalAlpha=.92;
+  strokes.forEach(paint);if(draft)paint(draft);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";};
+
+const toImg=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
+const hit=p=>strokes.findIndex(s=>p.x>=Math.min(s.x1,s.x2)-s.h*.3&&p.x<=Math.max(s.x1,s.x2)+s.h*.3&&Math.abs(p.y-s.y)<=s.h*.6);
+const commit=()=>{undoS.push(JSON.stringify(strokes));if(undoS.length>80)undoS.shift();redoS=[];};
+const eraseAt=p=>{let i;while((i=hit(p))>-1){if(!erasedAny){commit();erasedAny=true;}strokes.splice(i,1);}draw();};
+
+stage.addEventListener("pointerdown",e=>{if(!img||e.target.closest("button"))return;stage.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){draft=null;erasing=false;draw();const [a,b]=[...ptrs.values()],r=stage.getBoundingClientRect();
+    pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2-r.left,my:(a.y+b.y)/2-r.top,z,tx,ty};return;}
+  if(ptrs.size>2)return;
+  const p=toImg(e);
+  if(tool==="er"){erasing=true;erasedAny=false;eraseAt(p);}
+  else{clearTimeout(window._pv);draft={x1:p.x,x2:p.x,y:p.y,h:thick(),c:color};draw();}});
+stage.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],r=stage.getBoundingClientRect();
+    const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;
+    const nz=Math.min(8,Math.max(1,pinch.z*d/pinch.d)),px=(pinch.mx-pinch.tx)/pinch.z,py=(pinch.my-pinch.ty)/pinch.z;
+    z=nz;tx=mx-px*z;ty=my-py*z;apply();return;}
+  const p=toImg(e);
+  if(erasing)eraseAt(p);else if(draft){draft.x2=p.x;draw();}});
+const end=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+  if(pinch){if(ptrs.size===0)pinch=null;return;}
+  if(draft&&!draft.preview){if(Math.abs(draft.x2-draft.x1)>draft.h*.4){commit();strokes.push(draft);}else hint("Glisse un peu plus loin pour surligner");draft=null;draw();}
+  erasing=false;syncUI();};
+stage.addEventListener("pointerup",end);stage.addEventListener("pointercancel",end);
+stage.addEventListener("wheel",e=>{if(!img)return;e.preventDefault();const r=stage.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  const px=(mx-tx)/z,py=(my-ty)/z;z=Math.min(8,Math.max(1,z*(e.deltaY<0?1.12:.89)));tx=mx-px*z;ty=my-py*z;apply();},{passive:false});
+
+$("undo").addEventListener("click",()=>{if(!undoS.length)return;redoS.push(JSON.stringify(strokes));strokes=JSON.parse(undoS.pop());draw();syncUI();});
+$("redo").addEventListener("click",()=>{if(!redoS.length)return;undoS.push(JSON.stringify(strokes));strokes=JSON.parse(redoS.pop());draw();syncUI();});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();$(e.shiftKey?"redo":"undo").click();}});
+
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`};
+const showFallback=(blob,msg)=>{$("outImg").src=URL.createObjectURL(blob);$("outMsg").textContent=msg;$("out").style.display="flex";};
+$("outClose").addEventListener("click",()=>$("out").style.display="none");
+$("save").addEventListener("click",()=>{if(!img)return;draft=null;draw();
+  cv.toBlob(async blob=>{if(!blob)return hint("Export impossible");
+    const name=`markly-${stamp()}.png`,file=new File([blob],name,{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file]});return;}catch(err){if(err&&err.name==="AbortError")return;}}
+    showFallback(blob,"Appui long sur l'image puis « Enregistrer l'image » ou « Partager ».");
+  },"image/png");});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+syncUI();
+}
+</script>
+</body>
+</html>

@@ -208,7 +208,7 @@ body.editing .etools{display:flex}
     <div class="cpanel" id="cpanel">
       <div class="tg" id="tgt"><button data-t="text"><i></i>Texte</button><button data-t="bg"><i></i>Fond</button><button data-t="acc"><i></i>Surligné</button></div>
       <div class="pal" id="pal"></div>
-      <p class="hintline">Sélectionne des mots puis le feutre pour les surligner · + ajoute aux favoris · appui long pour retirer</p>
+      <p class="hintline">Sélectionne des mots puis touche le feutre · + ajoute aux favoris · appui long pour retirer</p>
     </div>
   </div>
   <div class="vbar">
@@ -338,9 +338,9 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const SW=1080,SH=1920,SAFE_T=250,SAFE_B=340;
 const FONTS={news:{fam:"Newsreader",w:560},dm:{fam:"DM Serif Display",w:400}};
 const DEF_FAVS=["#FFFFFF","#000000","#241C18","#A6D9CB","#324833","#F1F1E6","#FFE600","#FF5FB0","#4FD2FF"];
-const st=Object.assign({text:"",font:"news",size:96,align:"center",bg:"bands",col:{text:"#241C18",bg:"#FFFFFF",acc:"#E0A100"},target:"text",x:540,y:960},load("markly:text",{}));
+const st=Object.assign({text:"",font:"news",size:96,align:"center",bg:"bands",col:{text:"#241C18",bg:"#FFFFFF",acc:"#FFE600"},target:"text",x:540,y:960},load("markly:text",{}));
 if(st.x==null){st.x=540;st.y=960;}
-st.font="news";
+st.font="news";if(st.col.acc==="#E0A100")st.col.acc="#FFE600";
 let favs=load("markly:favs",DEF_FAVS);
 const tc=$("tc"),ctx=tc.getContext("2d"),story=$("story"),tx=$("tx"),mir=$("mir");
 let k=1;
@@ -380,8 +380,18 @@ function render(){
     if(blk)rr(m,m,W-m*2,H-m*2,S*.34);
     else lines.forEach((l,i)=>{if(l.w>0)rr(lx(l)-padX,m+i*lh-(i?S*.02:0),l.w+padX*2,lh+(i?S*.02:0),S*.24);});
     ctx.fill();ctx.globalAlpha=1;}
-  lines.forEach((l,i)=>{let x=lx(l);const y=m+padY+i*lh+lh/2+S*.03;
-    l.ws.forEach((wd,j)=>{if(j)x+=sp;wd.forEach(s=>{ctx.fillStyle=s.acc?st.col.acc:st.col.text;ctx.fillText(s.t,x,y);x+=ctx.measureText(s.t).width;});});});
+  lines.forEach((l,i)=>{const y=m+padY+i*lh+lh/2+S*.03;
+    /* traits de feutre derrière les mots surlignés */
+    let x=lx(l);const runs=[];
+    l.ws.forEach((wd,j)=>{if(j)x+=sp;wd.forEach(sg=>{const w=ctx.measureText(sg.t).width;
+      if(sg.acc){const last=runs[runs.length-1];if(last&&x-last.x1<=sp+1)last.x1=x+w;else runs.push({x0:x,x1:x+w});}x+=w;});});
+    ctx.globalCompositeOperation="multiply";ctx.fillStyle=st.col.acc;
+    runs.forEach(r=>{const h=S*.74,top=y-h/2+S*.02,x0=r.x0-S*.1,x1=r.x1+S*.1,q=h*.12;
+      ctx.beginPath();ctx.moveTo(x0+q,top);ctx.lineTo(x1,top+h*.04);ctx.quadraticCurveTo(x1+q,top+h*.5,x1-q*.3,top+h);
+      ctx.lineTo(x0,top+h*.96);ctx.quadraticCurveTo(x0-q,top+h*.5,x0+q,top);ctx.fill();});
+    ctx.globalCompositeOperation="source-over";
+    x=lx(l);ctx.fillStyle=st.col.text;
+    l.ws.forEach((wd,j)=>{if(j)x+=sp;wd.forEach(sg=>{ctx.fillText(sg.t,x,y);x+=ctx.measureText(sg.t).width;});});});
   place();
 }
 const place=()=>{if(tc.style.display==="none")return;
@@ -407,7 +417,7 @@ function mirror(){const f=FONTS[st.font],S=st.size*k,ew=$("ew"),inn=ew.firstElem
   tx.style.caretColor=st.col.text;tx.style.textAlign=st.align;
   const blk=st.bg==="block",veil=st.bg==="veil",bg=st.bg==="none"?"transparent":st.col.bg;
   ew.style.padding=blk?`${S*.38}px ${S*.55}px`:"0";ew.style.background=blk?bg:"transparent";ew.style.borderRadius=S*.34+"px";
-  let acc=false,h="";for(const ch of st.text){if(ch==="*"){h+=`<i style="opacity:.45">*</i>`;acc=!acc;}else h+=acc?`<i style="color:${st.col.acc}">${esc(ch)}</i>`:esc(ch);}
+  let acc=false,h="";for(const ch of st.text){if(ch==="*"){h+=`<i style="opacity:.45">*</i>`;acc=!acc;}else h+=acc?`<i style="background:${st.col.acc}">${esc(ch)}</i>`:esc(ch);}
   const band=(st.bg==="bands"||veil)?`background:${bg};box-shadow:${S*.36}px 0 0 ${bg},-${S*.36}px 0 0 ${bg};${veil?"opacity:.9;":""}`:"";
   mir.innerHTML=`<span style="${band}color:${st.col.text}">${h||" "}</span>​`;}
 function placeEditor(){const r=story.getBoundingClientRect(),vk=navigator.virtualKeyboard;

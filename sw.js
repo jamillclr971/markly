@@ -1,5 +1,5 @@
 // Markly — cache hors ligne de l'app
-const CACHE = "markly-v6";
+const CACHE = "markly-v7";
 const FILES = ["./", "index.html", "manifest.webmanifest",
   "icons/icon-32.png", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
   "fonts/manrope-latin-wght-normal.woff2", "fonts/dm-serif-display-latin-400-normal.woff2", "fonts/newsreader-latin-standard-normal.woff2"];

@@ -402,7 +402,9 @@ function render(){
     l.ws.forEach((wd,j)=>{if(j)x+=sp;wd.forEach(sg=>{ctx.fillText(sg.t,x,y);x+=ctx.measureText(sg.t).width;});});});
   place();
 }
-const place=()=>{if(tc.style.display==="none")return;
+const clampPos=()=>{const hw=Math.min(tc.width/2,SW/2)*.6,hh=Math.min(tc.height/2,SH/2)*.6;
+  st.x=Math.min(SW-hw,Math.max(hw,+st.x||SW/2));st.y=Math.min(SH-hh,Math.max(hh,+st.y||SH/2));};
+const place=()=>{if(tc.style.display==="none")return;clampPos();
   tc.style.width=tc.width*k+"px";tc.style.height=tc.height*k+"px";
   tc.style.transform=`translate(${(st.x-tc.width/2)*k}px,${(st.y-tc.height/2)*k}px)`;badge();};
 function badge(){const b=$("badge");

@@ -199,7 +199,6 @@ body.editing .etools{display:flex}
     </div>
   </div></div>
   <div class="etools">
-    <div class="fchips" id="fonts"><button data-f="news" class="ff-news">Headline</button><button data-f="dm" class="ff-dm">Élégante</button></div>
     <div class="trow">
       <button id="colBtn" aria-label="Couleurs"><span class="wheel"></span></button>
       <button id="bgBtn" aria-label="Fond du texte"><span class="bgico" id="bgIco">A</span></button>
@@ -340,6 +339,7 @@ const FONTS={news:{fam:"Newsreader",w:560},dm:{fam:"DM Serif Display",w:400}};
 const DEF_FAVS=["#FFFFFF","#000000","#241C18","#A6D9CB","#324833","#F1F1E6","#FFE600","#FF5FB0","#4FD2FF"];
 const st=Object.assign({text:"",font:"news",size:96,align:"center",bg:"bands",col:{text:"#241C18",bg:"#FFFFFF",acc:"#E0A100"},target:"text",x:540,y:960},load("markly:text",{}));
 if(st.x==null){st.x=540;st.y=960;}
+st.font="news";
 let favs=load("markly:favs",DEF_FAVS);
 const tc=$("tc"),ctx=tc.getContext("2d"),story=$("story"),tx=$("tx"),mir=$("mir");
 let k=1;
@@ -421,7 +421,6 @@ $("tsize").addEventListener("input",e=>{st.size=+e.target.value;persist();mirror
 const AL={left:"M4 6h16M4 12h10M4 18h13",center:"M4 6h16M7 12h10M5.5 18h13",right:"M4 6h16M10 12h10M7 18h13"};
 const BGS=["bands","block","veil","none"];
 function sync(){
-  document.querySelectorAll("#fonts button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===st.font));
   document.querySelectorAll("#tgt button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.t===st.target);b.querySelector("i").style.setProperty("--c",st.col[b.dataset.t]);});
   $("alIco").innerHTML=`<path d="${AL[st.align]}"/>`;
   const ic=$("bgIco");Object.assign(ic.style,{background:st.bg==="block"||st.bg==="bands"?"#fff":st.bg==="veil"?"rgba(255,255,255,.45)":"transparent",color:st.bg==="none"?"#fff":"#111",boxShadow:st.bg==="none"?"inset 0 0 0 1.5px #fff":"none"});
@@ -429,7 +428,6 @@ function sync(){
   $("pal").innerHTML=favs.map(c=>`<button class="c" style="--c:${esc(c)}" data-c="${esc(c)}" aria-label="Couleur ${esc(c)}" aria-pressed="${c.toUpperCase()===cur}"></button>`).join("")+
     `<label aria-label="Ajouter une couleur"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><input type="color" id="pick" value="${/^#[0-9A-F]{6}$/.test(cur)?cur.toLowerCase():"#000000"}"></label>`;
   persist();if(document.body.classList.contains("editing"))mirror();}
-$("fonts").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.font=b.dataset.f;sync();tx.focus();});
 $("alBtn").addEventListener("click",()=>{const o=["left","center","right"];st.align=o[(o.indexOf(st.align)+1)%3];sync();tx.focus();});
 $("bgBtn").addEventListener("click",()=>{st.bg=BGS[(BGS.indexOf(st.bg)+1)%BGS.length];sync();tx.focus();});
 $("colBtn").addEventListener("click",()=>{const c=$("cpanel").classList.toggle("on");$("colBtn").setAttribute("aria-pressed",c);});

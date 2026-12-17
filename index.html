@@ -18,7 +18,7 @@
 /* DA reprise de Kado : beige chaud, cartes claires, encre brune, menthe ; DM Serif Display + Manrope */
 @font-face{font-family:"DM Serif Display";src:url("fonts/dm-serif-display-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Instrument Serif";src:url("fonts/instrument-serif-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Newsreader";src:url("fonts/newsreader-latin-standard-normal.woff2") format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Oranienbaum";src:url("fonts/oranienbaum-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Manrope";src:url("fonts/manrope-latin-wght-normal.woff2") format("woff2");font-weight:200 800;font-display:swap}
 :root{--bg:#EFEAE0;--card:#FAF8F4;--ink:#241C18;--ink-2:#6B625B;--line:#E3DCCF;--accent:#241C18;--on-accent:#A6D9CB;--hero-bg:#A6D9CB;--hero-ink:#241C18;--stage:#E7E1D5;
   --sans:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:"DM Serif Display",Georgia,serif;color-scheme:light}
@@ -131,7 +131,7 @@ body.editing .etools{display:flex}
 .fchips{display:flex;gap:8px}
 .fchips button{flex:1;height:44px;border-radius:14px;border:1.5px solid #3a3a3a;font-size:19px;color:#fff}
 .fchips button[aria-pressed=true]{border-color:#fff;background:#2e2e2e}
-.fchips .ff-news{font:600 20px "Newsreader",serif}.fchips .ff-dm{font:400 20px "DM Serif Display",serif}
+.fchips .ff-dm{font:400 20px "DM Serif Display",serif}
 .trow{display:flex;gap:6px;justify-content:space-between}
 .trow button{flex:1;height:56px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff}
 .trow small{font-size:10.5px;font-weight:700;color:#bbb}
@@ -348,12 +348,12 @@ const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const SW=1080,SH=1920,SAFE_T=250,SAFE_B=340;
-const FONTS={news:{fam:"Newsreader",w:560,n:"Newsreader"},dm:{fam:"DM Serif Display",w:400,n:"DM Serif"},ins:{fam:"Instrument Serif",w:400,n:"Instrument"}};
+const FONTS={dm:{fam:"DM Serif Display",w:400,n:"DM Serif"},ins:{fam:"Instrument Serif",w:400,n:"Instrument",sw:.028},ora:{fam:"Oranienbaum",w:400,n:"Oranienbaum"}};
 const FK=Object.keys(FONTS);
 const DEF_FAVS=["#FFFFFF","#000000","#241C18","#A6D9CB","#324833","#F1F1E6","#FFE600","#FF5FB0","#4FD2FF"];
-const st=Object.assign({text:"",font:"news",size:96,align:"center",bg:"bands",col:{text:"#241C18",bg:"#FFFFFF",acc:"#FFE600"},target:"text",x:540,y:960},load("markly:text",{}));
+const st=Object.assign({text:"",font:"dm",size:96,align:"center",bg:"bands",col:{text:"#241C18",bg:"#FFFFFF",acc:"#FFE600"},target:"text",x:540,y:960},load("markly:text",{}));
 if(st.x==null){st.x=540;st.y=960;}
-if(!FONTS[st.font])st.font="news";if(st.bg!=="none")st.bg="bands";if(st.col.acc==="#E0A100")st.col.acc="#FFE600";
+if(!FONTS[st.font])st.font="dm";if(st.bg!=="none")st.bg="bands";if(st.col.acc==="#E0A100")st.col.acc="#FFE600";
 let favs=load("markly:favs",DEF_FAVS);
 const tc=$("tc"),ctx=tc.getContext("2d"),story=$("story"),tx=$("tx"),mir=$("mir");
 let k=1;
@@ -402,8 +402,8 @@ function render(){
       ctx.beginPath();ctx.moveTo(x0+q,top);ctx.lineTo(x1,top+h*.04);ctx.quadraticCurveTo(x1+q,top+h*.5,x1-q*.3,top+h);
       ctx.lineTo(x0,top+h*.96);ctx.quadraticCurveTo(x0-q,top+h*.5,x0+q,top);ctx.fill();});
     ctx.globalCompositeOperation="source-over";
-    x=lx(l);ctx.fillStyle=st.col.text;
-    l.ws.forEach((wd,j)=>{if(j)x+=sp;wd.forEach(sg=>{ctx.fillText(sg.t,x,y);x+=ctx.measureText(sg.t).width;});});});
+    x=lx(l);ctx.fillStyle=st.col.text;{const sw=FONTS[st.font].sw||0;ctx.lineWidth=S*sw;ctx.strokeStyle=st.col.text;ctx.lineJoin="round";ctx.__sw=sw;}
+    l.ws.forEach((wd,j)=>{if(j)x+=sp;wd.forEach(sg=>{ctx.fillText(sg.t,x,y);if(ctx.__sw)ctx.strokeText(sg.t,x,y);x+=ctx.measureText(sg.t).width;});});});
   place();
 }
 const clampPos=()=>{const hw=Math.min(tc.width/2,SW/2)*.6,hh=Math.min(tc.height/2,SH/2)*.6;
@@ -427,7 +427,7 @@ const ro=new ResizeObserver(fit);ro.observe($("sbox"));
 
 /* Édition façon Instagram */
 function mirror(){const f=FONTS[st.font],S=st.size*k,ew=$("ew"),inn=ew.firstElementChild;
-  Object.assign(inn.style,{font:`${f.w} ${S}px "${f.fam}"`,width:maxW()*k+"px",textAlign:st.align,fontVariationSettings:`"opsz" ${Math.min(72,Math.max(6,st.size))}`});
+  Object.assign(inn.style,{font:`${f.w} ${S}px "${f.fam}"`,width:maxW()*k+"px",textAlign:st.align,webkitTextStroke:f.sw?`${S*f.sw}px currentColor`:"0"});
   tx.style.caretColor=st.col.text;tx.style.textAlign=st.align;
   const bg=st.bg==="none"?"transparent":st.col.bg;
   let acc=false,h="";for(const ch of st.text){if(ch==="*"){h+=`<i style="opacity:.45">*</i>`;acc=!acc;}else h+=acc?`<i style="background:${st.col.acc}">${esc(ch)}</i>`:esc(ch);}
@@ -456,7 +456,7 @@ const BGS=["bands","none"];
 function sync(){
   document.querySelectorAll("#tgt button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.t===st.target);b.querySelector("i").style.setProperty("--c",st.col[b.dataset.t]);});
   $("alIco").innerHTML=`<path d="${AL[st.align]}"/>`;$("hlLine").setAttribute("stroke",st.col.acc);
-  {const f=FONTS[st.font];$("ftLbl").textContent=f.n;$("ftIco").style.font=`${f.w} 22px "${f.fam}",serif`;}
+  {const f=FONTS[st.font];$("ftLbl").textContent=f.n;$("ftIco").style.font=`${f.w} 22px "${f.fam}",serif`;$("ftIco").style.webkitTextStroke=f.sw?"0.6px currentColor":"0";}
   $("bgLbl").textContent=st.bg==="none"?"Sans fond":"Avec fond";const ic=$("bgIco");Object.assign(ic.style,{borderRadius:"3px",background:st.bg==="bands"?"#fff":"transparent",color:st.bg==="none"?"#fff":"#111",boxShadow:st.bg==="none"?"inset 0 0 0 1.5px #fff":"none"});
   const cur=(st.col[st.target]||"").toUpperCase();
   $("pal").innerHTML=favs.map(c=>`<button class="c" style="--c:${esc(c)}" data-c="${esc(c)}" aria-label="Couleur ${esc(c)}" aria-pressed="${c.toUpperCase()===cur}"></button>`).join("")+
@@ -513,7 +513,7 @@ $("copy").addEventListener("click",()=>{if(!hasText())return mk.hint("Écris d'a
   catch(e){shareOrShow(p);}});
 $("share").addEventListener("click",()=>{if(!hasText())return mk.hint("Écris d'abord un texte");shareOrShow(toBlob());});
 
-const ready=document.fonts?Promise.all(["560 40px Newsreader","400 40px 'DM Serif Display'","400 40px 'Instrument Serif'"].map(f=>document.fonts.load(f))):Promise.resolve();
+const ready=document.fonts?Promise.all(["400 40px 'DM Serif Display'","400 40px 'Instrument Serif'","400 40px Oranienbaum"].map(f=>document.fonts.load(f))):Promise.resolve();
 sync();render();ready.finally(()=>render());
 setView(load("markly:view","hl"));
 }
